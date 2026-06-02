@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Perfil – PhenoBrasil</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="global.css">
+<style>
+.em-breve-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 70vh;
+  text-align: center;
+  flex-direction: column;
+}
+.em-breve-container h1 { font-size: 3rem; color: var(--gold); }
+.em-breve-container p { color: var(--muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<main class="em-breve-container">
+  <h1>Perfil do Usuário</h1>
+  <p>Estamos preparando essa área para você. Em breve!</p>
+</main>
+
+<script type="module">
+  import { renderNav, initCarrinho, initAuth, db, auth } from './nav.js';
+  import { renderFooter } from './footer.js';
+  import { getDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  renderNav();
+  initCarrinho();
+  initAuth();
+  renderFooter();
+
+  // ═══════════════════════════════════════════════════════════
+  // CONTROLE DE ACESSO — apenas usuários comuns
+  // ═══════════════════════════════════════════════════════════
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      alert("❌Acesso negado: faça login para acessar seu perfil.❌");
+      location.href = 'index.html';
+      return;
+    }
+
+    let role = null;
+
+    try {
+      const snapUsuario = await getDoc(doc(db, 'usuarios', user.uid));
+      if (snapUsuario.exists()) role = snapUsuario.data()?.role || 'usuario';
+    } catch (_) {}
+
+    if (!role) {
+      try {
+        const snapUsers = await getDoc(doc(db, 'users', user.uid));
+        if (snapUsers.exists()) role = snapUsers.data()?.role || null;
+      } catch (_) {}
+    }
+
+    if (!role) role = user.email === 'admin@phenobrasil.com' ? 'admin' : 'usuario';
+
+    if (role === 'admin' || role === 'breeder' || role === 'vendedor') {
+      alert("❌Acesso negado: Área restrita a Usuários.❌");
+      location.href = 'index.html';
+      return;
+    }
+
+    // ✅ É usuário comum — carrega o perfil normalmente aqui
+  });
+</script>
+
+</body>
+</html>
